@@ -179,7 +179,7 @@ class MainActivity : Activity() {
         current = null
         gameLayer.visibility = View.GONE
         menuLayer.visibility = View.VISIBLE
-        setImmersive(false)
+        setFullScreen(false)
         refreshCards()
     }
 
@@ -201,7 +201,7 @@ class MainActivity : Activity() {
 
         menuLayer.visibility = View.GONE
         gameLayer.visibility = View.VISIBLE
-        setImmersive(true)
+        setFullScreen(true)
         prefs.edit().putString("played_${game.id}", today.toString()).apply()
     }
 
@@ -286,7 +286,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ full screen
 
     @Suppress("DEPRECATION")
-    private fun setImmersive(on: Boolean) {
+    private fun setFullScreen(on: Boolean) {
         if (Build.VERSION.SDK_INT >= 30) {
             val c = window.insetsController ?: return
             if (on) {
@@ -309,7 +309,7 @@ class MainActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && current != null) setImmersive(true)
+        if (hasFocus && current != null) setFullScreen(true)
     }
 
     // ------------------------------------------------------------------ web view
