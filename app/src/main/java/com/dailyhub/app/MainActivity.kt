@@ -22,6 +22,7 @@ import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -57,10 +58,12 @@ class MainActivity : Activity() {
     /** Day each web view last loaded its start page, so a new day gets a fresh puzzle. */
     private val loadedOn = HashMap<String, LocalDate>()
     private var current: Game? = null
+    @Volatile private var adBlock = true // read from WebView's network thread
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("hub", MODE_PRIVATE)
+        adBlock = prefs.getBoolean("adblock", true)
         CookieManager.getInstance().setAcceptCookie(true)
 
         val root = FrameLayout(this).apply { setBackgroundColor(bg) }
@@ -122,6 +125,37 @@ class MainActivity : Activity() {
             })
             col.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
+
+        // ad blocker on/off
+        val toggle = TextView(this).apply {
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.parseColor("#26233A"))
+            }
+        }
+        fun label() {
+            toggle.text = if (adBlock) "🛡  Ad blocker: ON   (tap to turn off)" else "🛡  Ad blocker: OFF   (tap to turn on)"
+            toggle.alpha = if (adBlock) 1f else 0.6f
+        }
+        label()
+        toggle.setOnClickListener {
+            adBlock = !adBlock
+            prefs.edit().putBoolean("adblock", adBlock).apply()
+            label()
+            // reload already-open games so the change applies
+            for (game in Games.ALL) webViews[game.id]?.let {
+                it.clearCache(false)
+                it.loadUrl(game.url)
+            }
+            Toast.makeText(this, if (adBlock) "Ads blocked" else "Ads allowed", Toast.LENGTH_SHORT).show()
+        }
+        col.addView(toggle, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+            setMargins(dp(6), dp(18), dp(6), 0)
+        })
         return col
     }
 
@@ -332,6 +366,21 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
         webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (adBlock && !request.isForMainFrame && AdBlocker.isBlocked(request.url)) {
+                    return AdBlocker.emptyResponse()
+                }
+                return null
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                if (adBlock) view.evaluateJavascript(AdBlocker.HIDE_JS, null)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                if (adBlock) view.evaluateJavascript(AdBlocker.HIDE_JS, null)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 return when (uri.scheme?.lowercase()) {

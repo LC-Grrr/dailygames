@@ -17,6 +17,7 @@ An Android app that keeps your daily games in one place. Each game opens inside 
 - The phone's **back** gesture goes back inside the game first, then to the menu.
 - Cards show **✓ Played today** once you've opened that game today.
 - On a new day, each game reloads its start page so you get the fresh puzzle.
+- A built-in **ad blocker** (toggle at the bottom of the menu) blocks common ad/tracker networks and hides leftover ad boxes. If a game misbehaves, turn it off.
 - Cookies and localStorage persist, so streaks and stats survive app restarts.
 
 ## Add a game
